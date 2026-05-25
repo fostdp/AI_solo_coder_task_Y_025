@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>地下水污染物扩散模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        .container {
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .sidebar {
+            width: 320px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .main-content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            padding: 20px;
+            font-size: 28px;
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #00d4ff;
+            border-bottom: 2px solid #00d4ff;
+            padding-bottom: 8px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #ccc;
+        }
+
+        input[type="number"],
+        input[type="text"] {
+            width: 100%;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+            font-size: 14px;
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        input[type="number"]:focus,
+        input[type="text"]:focus {
+            background: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 3px;
+            -webkit-appearance: none;
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .slider-value {
+            min-width: 50px;
+            text-align: right;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(90deg, #00d4ff, #7b2ff7);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.15);
+            color: #fff;
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-danger {
+            background: linear-gradient(90deg, #ff4757, #ff6b81);
+            color: #fff;
+        }
+
+        .canvas-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            border-radius: 10px;
+            background: linear-gradient(180deg, #2d3436 0%, #636e72 50%, #b2bec3 100%);
+        }
+
+        .info-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            margin-top: 15px;
+        }
+
+        .info-item {
+            text-align: center;
+        }
+
+        .info-label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        .info-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #00d4ff;
+        }
+
+        .color-bar {
+            display: flex;
+            height: 20px;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 15px;
+        }
+
+        .color-segment {
+            flex: 1;
+        }
+
+        .color-labels {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 5px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .history-list {
+            max-height: 200px;
+            overflow-y: auto;
+            margin-top: 10px;
+        }
+
+        .history-item {
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 13px;
+        }
+
+        .history-item:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .flow-arrow {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            font-size: 40px;
+            color: rgba(255, 255, 255, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <h1>🌊 地下水污染物扩散模拟系统</h1>
+    
+    <div class="container">
+        <div class="sidebar">
+            <h2>⚙️ 参数设置</h2>
+            
+            <div class="form-group">
+                <label>模拟名称</label>
+                <input type="text" id="simName" value="污染物扩散模拟_01">
+            </div>
+
+            <div class="form-group">
+                <label>污染源浓度 (mg/L)</label>
+                <div class="slider-container">
+                    <input type="range" id="sourceConcentration" min="10" max="500" value="100">
+                    <span class="slider-value" id="sourceConcentrationValue">100</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>地下水流向 (°)</label>
+                <div class="slider-container">
+                    <input type="range" id="flowDirection" min="0" max="360" value="0">
+                    <span class="slider-value" id="flowDirectionValue">0°</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>地下水流速 (m/d)</label>
+                <div class="slider-container">
+                    <input type="range" id="flowVelocity" min="0.1" max="5" step="0.1" value="1">
+                    <span class="slider-value" id="flowVelocityValue">1</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>纵向弥散系数 (m²/d)</label>
+                <input type="number" id="dispersionX" value="1" step="0.1">
+            </div>
+
+            <div class="form-group">
+                <label>横向弥散系数 (m²/d)</label>
+                <input type="number" id="dispersionY" value="0.5" step="0.1">
+            </div>
+
+            <div class="form-group">
+                <label>孔隙度</label>
+                <input type="number" id="porosity" value="0.3" step="0.01" min="0.01" max="1">
+            </div>
+
+            <div class="form-group">
+                <label>等值线精度</label>
+                <select id="contourQuality" style="width: 100%; padding: 10px 12px; border: none; border-radius: 8px; background: rgba(255, 255, 255, 0.15); color: #fff; font-size: 14px; outline: none;">
+                    <option value="low">低 - 快速渲染</option>
+                    <option value="medium">中 - 平衡模式</option>
+                    <option value="high" selected>高 - 自适应精度</option>
+                </select>
+            </div>
+
+            <button class="btn btn-primary" id="startBtn">▶️ 开始模拟</button>
+            <button class="btn btn-secondary" id="pauseBtn">⏸️ 暂停</button>
+            <button class="btn btn-danger" id="resetBtn">🔄 重置</button>
+            <button class="btn btn-secondary" id="saveBtn">💾 保存模拟</button>
+
+            <h2 style="margin-top: 30px;">📜 历史记录</h2>
+            <div class="history-list" id="historyList">
+                <div style="color: #888; text-align: center; padding: 20px;">暂无历史记录</div>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="canvas-container" style="position: relative;">
+                <canvas id="simCanvas" width="900" height="450"></canvas>
+                <div class="flow-arrow" id="flowArrow">→</div>
+                
+                <div class="color-bar" id="colorBar"></div>
+                <div class="color-labels">
+                    <span>0 mg/L</span>
+                    <span>低浓度</span>
+                    <span>中浓度</span>
+                    <span>高浓度</span>
+                    <span id="maxConcentrationLabel">100 mg/L</span>
+                </div>
+            </div>
+
+            <div class="info-bar">
+                <div class="info-item">
+                    <div class="info-label">时间步</div>
+                    <div class="info-value" id="timeStep">0</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">模拟时间</div>
+                    <div class="info-value" id="simTime">0.0 天</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">最大浓度</div>
+                    <div class="info-value" id="maxConc">0 mg/L</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">扩散范围</div>
+                    <div class="info-value" id="spreadRange">0 m</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">渲染帧率</div>
+                    <div class="info-value" id="renderFps">0 FPS</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Worker状态</div>
+                    <div class="info-value" id="workerStatus" style="color: #00d4ff;">就绪</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">状态</div>
+                    <div class="info-value" id="status" style="color: #ff6b6b;">停止</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
